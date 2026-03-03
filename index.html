@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Agriculture IoT System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI;
+  background:#0f2027;
+  color:white;
+}
+
+.container{
+  padding:20px;
+  max-width:900px;
+  margin:auto;
+}
+
+.card{
+  background:rgba(255,255,255,0.08);
+  padding:20px;
+  border-radius:15px;
+  margin-bottom:20px;
+  backdrop-filter:blur(10px);
+}
+
+h1,h2{
+  text-align:center;
+}
+
+.status-dot{
+  height:12px;
+  width:12px;
+  border-radius:50%;
+  display:inline-block;
+}
+
+.green{background:#00ff88;}
+.yellow{background:#ffc107;}
+.red{background:#ff3b3b;}
+
+button{
+  padding:8px 18px;
+  border:none;
+  border-radius:20px;
+  margin:5px;
+  cursor:pointer;
+}
+
+.on{background:#00c853;color:white;}
+.off{background:#d50000;color:white;}
+.mode{background:#2979ff;color:white;}
+
+input{
+  padding:6px;
+  border-radius:10px;
+  border:none;
+}
+
+.hidden{display:none;}
+
+.progress{
+  height:10px;
+  background:#333;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.bar{
+  height:100%;
+  background:#00ff88;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🌱 Smart Agriculture IoT Dashboard</h1>
+
+<!-- Login -->
+<div class="card" id="loginCard">
+<h2>🔐 Farmer Login</h2>
+<input type="text" id="user" placeholder="Username"><br><br>
+<input type="password" id="pass" placeholder="Password"><br><br>
+<button onclick="login()">Login</button>
+</div>
+
+<div id="dashboard" class="hidden">
+
+<!-- Soil Moisture -->
+<div class="card">
+<h2>Soil Moisture</h2>
+<h1 id="moisture">--%</h1>
+<div class="progress"><div class="bar" id="moistureBar" style="width:50%"></div></div>
+<p>Status:
+<span id="moistureStatus"></span>
+</p>
+</div>
+
+<!-- Water Tank -->
+<div class="card">
+<h2>Water Tank Level</h2>
+<h1 id="water">--%</h1>
+<div class="progress"><div class="bar" id="waterBar" style="width:70%;background:#2196f3;"></div></div>
+<p id="waterAlert"></p>
+</div>
+
+<!-- Pump Control -->
+<div class="card">
+<h2>Pump Control</h2>
+<p>Status: <b id="pumpStatus">OFF</b></p>
+<button class="on" onclick="pumpOn()">ON</button>
+<button class="off" onclick="pumpOff()">OFF</button>
+<button class="mode" onclick="toggleAuto()">Toggle Auto Mode</button>
+<p>Mode: <b id="modeText">Manual</b></p>
+</div>
+
+<!-- Temperature & Humidity -->
+<div class="card">
+<h2>Temperature & Humidity</h2>
+<p>🌡 Temperature: <span id="temp"></span> °C</p>
+<p>💧 Humidity: <span id="humidity"></span> %</p>
+</div>
+
+<!-- Moisture Graph -->
+<div class="card">
+<h2>Moisture Graph</h2>
+<canvas id="chart"></canvas>
+</div>
+
+<!-- Field Selection -->
+<div class="card">
+<h2>Multiple Field Monitoring</h2>
+<select onchange="changeField(this.value)">
+<option>Field 1</option>
+<option>Field 2</option>
+<option>Field 3</option>
+</select>
+</div>
+
+</div>
+</div>
+
+<script>
+let autoMode=false;
+let pump=false;
+
+function login(){
+  let u=document.getElementById("user").value;
+  let p=document.getElementById("pass").value;
+  if(u=="admin" && p=="1234"){
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+  }else{
+    alert("Wrong Login");
+  }
+}
+
+function pumpOn(){
+  pump=true;
+  document.getElementById("pumpStatus").innerText="ON";
+}
+
+function pumpOff(){
+  pump=false;
+  document.getElementById("pumpStatus").innerText="OFF";
+}
+
+function toggleAuto(){
+  autoMode=!autoMode;
+  document.getElementById("modeText").innerText=autoMode?"Auto":"Manual";
+}
+
+function changeField(field){
+  alert("Switched to "+field);
+}
+
+function updateData(){
+  let moisture=Math.floor(Math.random()*100);
+  let water=Math.floor(Math.random()*100);
+  let temp=Math.floor(Math.random()*35);
+  let humidity=Math.floor(Math.random()*100);
+
+  document.getElementById("moisture").innerText=moisture+"%";
+  document.getElementById("water").innerText=water+"%";
+  document.getElementById("temp").innerText=temp;
+  document.getElementById("humidity").innerText=humidity;
+
+  document.getElementById("moistureBar").style.width=moisture+"%";
+  document.getElementById("waterBar").style.width=water+"%";
+
+  if(moisture<40){
+    document.getElementById("moistureStatus").innerHTML="Dry <span class='status-dot red'></span>";
+    if(autoMode) pumpOn();
+  }else if(moisture<70){
+    document.getElementById("moistureStatus").innerHTML="Moderate <span class='status-dot yellow'></span>";
+  }else{
+    document.getElementById("moistureStatus").innerHTML="Wet <span class='status-dot green'></span>";
+    if(autoMode) pumpOff();
+  }
+
+  if(water<20){
+    document.getElementById("waterAlert").innerText="⚠ Water Tank Low!";
+  }else{
+    document.getElementById("waterAlert").innerText="";
+  }
+
+  addChartData(moisture);
+}
+
+setInterval(updateData,3000);
+
+// Chart
+let ctx=document.getElementById("chart").getContext("2d");
+let chart=new Chart(ctx,{
+type:"line",
+data:{
+labels:[],
+datasets:[{
+label:"Moisture %",
+data:[],
+borderColor:"#00ff88",
+fill:false
+}]
+}
+});
+
+function addChartData(value){
+  if(chart.data.labels.length>10){
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
+  }
+  chart.data.labels.push(new Date().toLocaleTimeString());
+  chart.data.datasets[0].data.push(value);
+  chart.update();
+}
+</script>
+
+</body>
+</html>
